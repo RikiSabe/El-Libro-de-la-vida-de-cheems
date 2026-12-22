@@ -15,6 +15,10 @@ struct SuffixAutomaton {
         init();
     }
 
+    // =====================================================
+    // CONSTRUCTION
+    // =====================================================
+
     void init() {
         st.clear();
         st.push_back(State());
@@ -56,8 +60,13 @@ struct SuffixAutomaton {
                 st[clone].len = st[p].len + 1;
                 st[clone].occ = 0;
 
-                while (p != -1 && st[p].next[c] == q) {
-                    st[p].next[c] = clone;
+                while (p != -1) {
+                    auto it = st[p].next.find(c);
+
+                    if (it == st[p].next.end() || it->second != q)
+                        break;
+
+                    it->second = clone;
                     p = st[p].link;
                 }
 
@@ -72,12 +81,15 @@ struct SuffixAutomaton {
     void build(const string &s) {
         init();
 
-        for (char c : s) {
+        for (char c : s)
             extend(c);
-        }
 
         buildOrder();
     }
+
+    // =====================================================
+    // AUXILIARY
+    // =====================================================
 
     void buildOrder() {
         int n = st.size();
@@ -90,60 +102,27 @@ struct SuffixAutomaton {
         });
     }
 
-    // Propagate occurrence counts through suffix links.
-    void buildOccurrences() {
-        for (int i = (int)order.size() - 1; i > 0; i--) {
-            int v = order[i];
-            st[st[v].link].occ += st[v].occ;
-        }
-    }
+    // =====================================================
+    // BASIC QUERIES
+    // =====================================================
 
-    // Check whether pattern exists.
+    // Check whether a string is a substring of S.
     bool contains(const string &s) const {
         int v = 0;
 
         for (char c : s) {
-            if (!st[v].next.count(c)) {
-                return false;
-            }
+            auto it = st[v].next.find(c);
 
-            v = st[v].next.at(c);
+            if (it == st[v].next.end())
+                return false;
+
+            v = it->second;
         }
 
         return true;
     }
 
-    // Number of occurrences of pattern.
-    ll countOccurrences(const string &s) const {
-        int v = 0;
-
-        for (char c : s) {
-            if (!st[v].next.count(c)) {
-                return 0;
-            }
-
-            v = st[v].next.at(c);
-        }
-
-        return st[v].occ;
-    }
-
-    // First occurrence, 0-indexed. Returns -1 if absent.
-    int firstOccurrence(const string &s) const {
-        int v = 0;
-
-        for (char c : s) {
-            if (!st[v].next.count(c)) {
-                return -1;
-            }
-
-            v = st[v].next.at(c);
-        }
-
-        return st[v].firstpos - (int)s.size() + 1;
-    }
-
-    // Number of distinct non-empty substrings.
+    // Number of distinct non-empty substrings of S.
     ll distinctSubstrings() const {
         ll ans = 0;
 
@@ -154,7 +133,62 @@ struct SuffixAutomaton {
         return ans;
     }
 
-    // Longest common substring with another string.
+    // =====================================================
+    // OPTIONAL METHODS - COPY WHEN NEEDED
+    // =====================================================
+
+    /*
+    // Propagate occurrence counts through suffix links.
+    // Call only once after construction.
+
+    void buildOccurrences() {
+        for (int i = (int)order.size() - 1; i > 0; i--) {
+            int v = order[i];
+            st[st[v].link].occ += st[v].occ;
+        }
+    }
+
+
+    // Number of occurrences of a pattern.
+    // Requires buildOccurrences() beforehand.
+
+    ll countOccurrences(const string &s) const {
+        int v = 0;
+
+        for (char c : s) {
+            auto it = st[v].next.find(c);
+
+            if (it == st[v].next.end())
+                return 0;
+
+            v = it->second;
+        }
+
+        return st[v].occ;
+    }
+
+
+    // First occurrence of a pattern (0-indexed).
+    // Returns -1 if it does not exist.
+
+    int firstOccurrence(const string &s) const {
+        int v = 0;
+
+        for (char c : s) {
+            auto it = st[v].next.find(c);
+
+            if (it == st[v].next.end())
+                return -1;
+
+            v = it->second;
+        }
+
+        return st[v].firstpos - (int)s.size() + 1;
+    }
+
+
+    // Longest common substring between S and another string.
+
     int longestCommonSubstring(const string &s) const {
         int v = 0, l = 0, ans = 0;
 
@@ -179,15 +213,16 @@ struct SuffixAutomaton {
         return ans;
     }
 
-    // k-th lexicographically smallest distinct substring.
+
+    // K-th lexicographically smallest distinct substring.
     // k is 1-indexed. Returns "" if k is invalid.
+
     string kthSubstring(ll k) const {
         if (k <= 0) return "";
 
         int n = st.size();
         vector<ll> dp(n, 0);
 
-        // Saturate counts at k to avoid overflow.
         for (int i = n - 1; i >= 0; i--) {
             int v = order[i];
 
@@ -228,4 +263,5 @@ struct SuffixAutomaton {
 
         return ans;
     }
+    */
 };
